@@ -50,4 +50,24 @@ void main() {
     expect(find.text('无法连接服务器（模拟错误）'), findsOneWidget);
     expect(find.text('重试'), findsOneWidget);
   });
+
+  testWidgets('底部导航可在主页、文件、我的之间切换', (WidgetTester tester) async {
+    await tester.pumpWidget(const NetDiskApp());
+    await tester.pumpAndSettle();
+
+    // 默认停在“文件”页，保持原来的启动行为。
+    expect(find.text('docs'), findsOneWidget);
+
+    await tester.tap(find.text('我的'));
+    await tester.pumpAndSettle();
+    expect(find.text('我的（待完善）'), findsOneWidget);
+
+    await tester.tap(find.text('主页'));
+    await tester.pumpAndSettle();
+    expect(find.text('主页（待完善）'), findsOneWidget);
+
+    await tester.tap(find.text('文件'));
+    await tester.pumpAndSettle();
+    expect(find.text('docs'), findsOneWidget);
+  });
 }
