@@ -1,6 +1,4 @@
-import 'package:flutter/material.dart';
-
-/// filename utils
+/// 文件名工具：按扩展名查图标资源，或提取扩展名。
 ///
 /// 1. extension to icon
 /// usage: Filename.icon('2.aff') -> return 'assets/file_icons/chart"

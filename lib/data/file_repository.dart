@@ -10,11 +10,11 @@ class FileRepositoryException implements Exception {
   String toString() => message;
 }
 
-/// 目录数据的访问入口（当前为【模拟数据实现】）。
+/// 目录数据的访问入口（当前为临时模拟实现）。
 ///
-/// 数据取自 docs/api-v2.md 第 7 节的联调测试集，并模拟 500ms 网络延迟。
-/// 其中 error_demo 目录用于演示请求失败场景，并非真实数据。
-/// Commit 5 将把内部实现替换为真实的 /api/list 请求，页面代码无需改动。
+/// 用于在真实目录接口定稿前开发页面；empty_demo/error_demo
+/// 仅用于演示空目录和失败场景，并非真实数据。
+/// 接入真实接口时只替换本类内部实现，页面代码无需改动。
 class FileRepository {
   static final DateTime _mockTime = DateTime(2026, 10, 22, 8, 49, 57);
 

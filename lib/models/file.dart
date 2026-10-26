@@ -1,5 +1,5 @@
 /// 目录列表中的一个条目（文件或子目录）。
-/// 字段对应 API v2 `GET /api/list` 返回的 items 元素（见 docs/api-v2.md）。
+/// 字段对应目录列表接口返回的条目；具体契约以最终版 API 文档为准。
 class File {
   const File({
     required this.name,
