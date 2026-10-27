@@ -114,18 +114,23 @@ class _FileListPageState extends State<FileListPage> {
             itemCount: _items.length,
             itemBuilder: (context, index) {
               final item = _items[index];
-              return ListTile(
-                leading: Image.asset(
-                  item.isDirectory
-                      ? 'assets/file_icons/folder.png'
-                      : Filename.icon(item.name),
-                  width: 32,
-                  height: 32,
-                  fit: BoxFit.contain,
+              return SizedBox(
+                height: 36,
+                child: ListTile(
+                  dense: true, // 压缩高度，好看一点
+                  visualDensity: VisualDensity.compact, // 接着压缩高度
+                  leading: Image.asset(
+                    item.isDirectory
+                        ? 'assets/file_icons/folder.png'
+                        : Filename.icon(item.name),
+                    width: 24,
+                    height: 24,
+                    fit: BoxFit.contain,
+                  ),
+                  title: Text(item.name),
+                  subtitle: Text(_subtitleFor(item)),
+                  onTap: () => _onItemTapped(item),
                 ),
-                title: Text(item.name),
-                subtitle: Text(_subtitleFor(item)),
-                onTap: () => _onItemTapped(item),
               );
             },
           ),
