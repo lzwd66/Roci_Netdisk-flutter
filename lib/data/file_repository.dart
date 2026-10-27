@@ -1,3 +1,6 @@
+import 'package:dio/dio.dart';
+
+import 'package:net_disk/data/api_client.dart';
 import 'package:net_disk/models/file.dart';
 
 /// 数据访问失败时抛出，message 为可直接展示给用户的描述。
@@ -10,78 +13,68 @@ class FileRepositoryException implements Exception {
   String toString() => message;
 }
 
-/// 目录数据的访问入口（当前为临时模拟实现）。
-///
-/// 用于在真实目录接口定稿前开发页面；empty_demo/error_demo
-/// 仅用于演示空目录和失败场景，并非真实数据。
-/// 接入真实接口时只替换本类内部实现，页面代码无需改动。
+/// 目录数据的访问入口：调用服务端 `GET /api/list`。
 class FileRepository {
-  static final DateTime _mockTime = DateTime(2026, 10, 22, 8, 49, 57);
-
-  final Map<String, List<File>> _mockFs = {
-    '': [
-      File(name: 'docs', isDirectory: true, modifiedAt: _mockTime),
-      File(
-          name: 'empty.txt', isDirectory: false, size: 0, modifiedAt: _mockTime),
-      File(name: 'empty_demo', isDirectory: true, modifiedAt: _mockTime),
-      File(name: 'error_demo', isDirectory: true, modifiedAt: _mockTime),
-      File(
-          name: 'example.txt',
-          isDirectory: false,
-          size: 198,
-          modifiedAt: _mockTime),
-      File(
-          name: 'hello.txt',
-          isDirectory: false,
-          size: 176,
-          modifiedAt: _mockTime),
-      File(
-          name: 'with space.txt',
-          isDirectory: false,
-          size: 81,
-          modifiedAt: _mockTime),
-      File(
-          name: '欢迎.txt', isDirectory: false, size: 77, modifiedAt: _mockTime),
-      File(
-          name: '测试文件.txt',
-          isDirectory: false,
-          size: 197,
-          modifiedAt: _mockTime),
-    ],
-    'docs': [
-      File(name: 'nested', isDirectory: true, modifiedAt: _mockTime),
-      File(
-          name: 'guide.txt',
-          isDirectory: false,
-          size: 195,
-          modifiedAt: _mockTime),
-    ],
-    // 演示用空目录，非真实数据。
-    'empty_demo': [],
-
-    // deep.txt 大小为示例值。
-    'docs/nested': [
-      File(
-          name: 'deep.txt',
-          isDirectory: false,
-          size: 12,
-          modifiedAt: _mockTime),
-    ],
-    // error_demo 故意不在表中：请求它时在下方直接抛出模拟异常。
-  };
+  final ApiClient _apiClient = ApiClient();
 
   Future<List<File>> listDirectory(String path) async {
-    // 模拟网络延迟，让页面的加载状态可以被观察到。
-    await Future<void>.delayed(const Duration(milliseconds: 500));
+    try {
+      final response = await _apiClient.dio.get<Map<String, dynamic>>(
+        '/api/list',
+        queryParameters: path.isEmpty ? null : {'path': path},
+      );
 
-    if (path == 'error_demo') {
-      throw const FileRepositoryException('无法连接服务器（模拟错误）');
+      final items = response.data?['items'];
+      if (items is! List) {
+        throw const FileRepositoryException('老大老大，你传来的数据我不认得呜');
+      }
+
+      return items
+          .map((item) => File.fromJson(item as Map<String, dynamic>))
+          .toList(growable: false);
+    } on FileRepositoryException {
+      rethrow;
+    } on DioException catch (e) {
+      throw FileRepositoryException(_messageFor(e));
+    } on FormatException {
+      throw const FileRepositoryException('老大老大，你传来的数据我不认得呜');
+    } on TypeError {
+      throw const FileRepositoryException('老大老大，你传来的数据我不认得呜');
+    }
+  }
+
+  String _messageFor(DioException e) {
+    final data = e.response?.data;
+    if (data is Map) {
+      final error = data['error'];
+      if (error is Map) {
+        final message = error['message'];
+        if (message is String && message.isNotEmpty) {
+          return message;
+        }
+      }
     }
 
-    final items = _mockFs[path];
-    if (items == null) {
-      throw const FileRepositoryException('路径不存在或访问被拒绝');
+    switch (e.response?.statusCode) {
+      case 400:
+        return '老大，路径不合法呜';
+      case 403:
+        return '老大不让我偷看这个...';
+      case 404:
+        return '我不怕！根本没有这样的文件！';
+      case 500:
+        return '老大，老大好像坏了，坏了';
     }
-    return items;
+
+    switch (e.type) {
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.sendTimeout:
+      case DioExceptionType.receiveTimeout:
+        return '老.....大，你.....';
+      case DioExceptionType.connectionError:
+        return '我在赛博世界里迷路了，呜呜';
+      default:
+        return '加载失败，请重试';
+    }
   }
 }

@@ -8,6 +8,19 @@ class File {
     this.modifiedAt,
   });
 
+  /// 把 `/api/list` 返回的单个 item 转成 [File]。
+  factory File.fromJson(Map<String, dynamic> json) {
+    final type = json['type'];
+    final modifiedAt = json['modifiedAt'];
+
+    return File(
+      name: json['name'] as String,
+      isDirectory: type == 'directory',
+      size: type == 'directory' ? null : json['size'] as int?,
+      modifiedAt: DateTime.tryParse(modifiedAt),
+    );
+  }
+
   /// 条目名，Unicode 原样。
   final String name;
 

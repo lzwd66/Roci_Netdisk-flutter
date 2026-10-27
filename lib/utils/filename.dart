@@ -63,8 +63,11 @@ class Filename {
 
   static String icon(String filename) {
     final ext = extensionOfFilename(filename);
+    /* before finishing the icons, use folder.png to hold place
     return _mapping[
       ext.toLowerCase()
     ] ?? defaultIcon;
+    */
+    return defaultIcon;
   }
 }

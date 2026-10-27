@@ -37,6 +37,10 @@ class _FileListPageState extends State<FileListPage> {
     });
     try {
       final items = await _repository.listDirectory(widget.path);
+      // to prevent setState() deloaded items
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _items = items;
         _status = _LoadStatus.loaded;
@@ -50,6 +54,9 @@ class _FileListPageState extends State<FileListPage> {
   }
 
   void _toError(String message) {
+    if (!mounted) {
+      return;
+    }
     setState(() {
       _errorMessage = message;
       _status = _LoadStatus.error;
@@ -166,8 +173,9 @@ class _FileListPageState extends State<FileListPage> {
     if (time == null) {
       return '';
     }
+    final local = time.toLocal();
     String two(int n) => n.toString().padLeft(2, '0');
-    return '${time.year}-${two(time.month)}-${two(time.day)} '
-        '${two(time.hour)}:${two(time.minute)}';
+    return '${local.year}-${two(local.month)}-${two(local.day)} '
+        '${two(local.hour)}:${two(local.minute)}';
   }
 }
