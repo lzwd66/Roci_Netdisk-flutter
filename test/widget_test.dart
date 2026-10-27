@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:net_disk/app.dart';
 import 'package:net_disk/pages/file_list_page.dart';
+import 'package:net_disk/pages/transfer_page.dart';
 
 void main() {
   testWidgets('应用启动后加载并显示根目录模拟数据', (WidgetTester tester) async {
@@ -58,16 +59,33 @@ void main() {
     // 默认停在“文件”页，保持原来的启动行为。
     expect(find.text('docs'), findsOneWidget);
 
-    await tester.tap(find.text('我的'));
+    // 按图标点击，避免测试依赖底栏文案的语言。
+    await tester.tap(find.byIcon(Icons.person_outline));
     await tester.pumpAndSettle();
     expect(find.text('我的（待完善）'), findsOneWidget);
 
-    await tester.tap(find.text('主页'));
+    await tester.tap(find.byIcon(Icons.home_outlined));
     await tester.pumpAndSettle();
-    expect(find.text('主页（待完善）'), findsOneWidget);
+    expect(find.text('上传与下载'), findsOneWidget);
+    expect(find.text('查看上传/下载任务'), findsOneWidget);
 
-    await tester.tap(find.text('文件'));
+    await tester.tap(find.byIcon(Icons.folder_outlined));
     await tester.pumpAndSettle();
     expect(find.text('docs'), findsOneWidget);
+  });
+
+  testWidgets('上传下载页可在下载/上传两个 tab 间切换', (WidgetTester tester) async {
+    await tester.pumpWidget(const MaterialApp(home: TransferPage()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('暂无下载任务'), findsOneWidget);
+
+    await tester.tap(find.text('上传'));
+    await tester.pumpAndSettle();
+    expect(find.text('暂无上传任务'), findsOneWidget);
+
+    await tester.tap(find.text('下载'));
+    await tester.pumpAndSettle();
+    expect(find.text('暂无下载任务'), findsOneWidget);
   });
 }

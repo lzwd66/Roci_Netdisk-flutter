@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:net_disk/pages/file_list_page.dart';
+import 'package:net_disk/pages/home_page.dart';
 
 /// 应用主壳：底部导航 + 三个顶层页面。
 /// 文件页放在 IndexedStack 中保活，切换 tab 不会重新加载目录。
@@ -21,7 +22,7 @@ class _MainShellState extends State<MainShell> {
       body: IndexedStack(
         index: _currentIndex,
         children: const [
-          _PlaceholderPage(title: '主页'),
+          HomePage(),
           FileListPage(),
           _PlaceholderPage(title: '我的'),
         ],
