@@ -6,10 +6,17 @@ enum DownloadStatus { downloading, success, failed, canceled }
 
 /// 一个下载任务的运行状态；字段由 DownloadManager 更新。
 class DownloadTask {
-  DownloadTask({required this.remotePath, required this.fileName});
+  DownloadTask({
+    required this.remotePath,
+    required this.fileName,
+    this.isFolder = false,
+  });
 
   final String remotePath;
   final String fileName;
+
+  /// 是否为文件夹打包下载（下载的是 zip）。
+  final bool isFolder;
   // cancelToken： dio 提供的传输中的 http 请求的停止信号
   // 用法: 见 download_manager.dart
   final CancelToken cancelToken = CancelToken();

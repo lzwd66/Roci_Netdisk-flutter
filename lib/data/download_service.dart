@@ -18,13 +18,15 @@ class DownloadException implements Exception {
 
 typedef DownloadProgressCallback = void Function(int received, int total);
 
-/// 单文件下载：调用 `GET /download/<path>`，保存到应用专属 Download 目录。
+/// 单文件 / 文件夹打包下载：保存到应用专属 Download 目录。
 class DownloadService {
   final ApiClient _apiClient = ApiClient();
 
+  /// [isFolder] 为 true 时调用 `/download_folder/<path>`，下载 zip。
   Future<String> download({
     required String remotePath,
     required String fileName,
+    bool isFolder = false,
     DownloadProgressCallback? onProgress,
     CancelToken? cancelToken,
   }) async {
@@ -38,12 +40,19 @@ class DownloadService {
 
       final encodedPath =
           remotePath.split('/').map(Uri.encodeComponent).join('/');
+      final endpoint = isFolder
+          ? '/download_folder/$encodedPath'
+          : '/download/$encodedPath';
 
       await _apiClient.dio.download(
-        '/download/$encodedPath',
+        endpoint,
         savePath,
         cancelToken: cancelToken,
         onReceiveProgress: onProgress,
+        // 文件夹在服务端同步打包，响应前可能等待较久。
+        options: isFolder
+            ? Options(receiveTimeout: const Duration(minutes: 5))
+            : null,
       );
 
       return savePath;

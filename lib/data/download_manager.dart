@@ -18,7 +18,12 @@ class DownloadManager extends ChangeNotifier {
   List<DownloadTask> get tasks => List.unmodifiable(_tasks);
 
   /// 返回 false 表示同一路径已经在下载，没有重复创建任务。
-  bool start({required String remotePath, required String fileName}) {
+  /// [isFolder] 为 true 时创建文件夹打包下载任务。
+  bool start({
+    required String remotePath,
+    required String fileName,
+    bool isFolder = false,
+  }) {
     final alreadyDownloading = _tasks.any(
       (task) =>
           task.remotePath == remotePath &&
@@ -28,7 +33,11 @@ class DownloadManager extends ChangeNotifier {
       return false;
     }
 
-    final task = DownloadTask(remotePath: remotePath, fileName: fileName);
+    final task = DownloadTask(
+      remotePath: remotePath,
+      fileName: fileName,
+      isFolder: isFolder,
+    );
     _tasks.insert(0, task);
     notifyListeners();
     _run(task);
@@ -53,7 +62,11 @@ class DownloadManager extends ChangeNotifier {
     }
     /// 移除任务列表
     _tasks.remove(task);
-    start(remotePath: task.remotePath, fileName: task.fileName);
+    start(
+      remotePath: task.remotePath,
+      fileName: task.fileName,
+      isFolder: task.isFolder,
+    );
   }
 
   /// 异步方法
@@ -62,6 +75,7 @@ class DownloadManager extends ChangeNotifier {
       final path = await _service.download(
         remotePath: task.remotePath,
         fileName: task.fileName,
+        isFolder: task.isFolder,
         cancelToken: task.cancelToken,
         onProgress: (received, total) {
           if (!task.cancelToken.isCancelled &&

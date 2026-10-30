@@ -88,10 +88,45 @@ class _FileListPageState extends State<FileListPage> {
         ? '确定食用“${item.name}”吗？'
         : '确定食用“${item.name}”吗？\n大小：$size';
 
+    final confirmed = await _confirmDownload(
+      title: '下载文件',
+      content: content,
+    );
+    if (!mounted) {
+      return;
+    }
+    if (!confirmed) {
+      return;
+    }
+
+    _enqueueDownload(item, isFolder: false);
+  }
+
+  /// 文件夹点击仍然进入目录；只有长按才进入这里，生成打包下载任务。
+  Future<void> _downloadFolder(File item) async {
+    final confirmed = await _confirmDownload(
+      title: '打包下载文件夹',
+      content: '确定将“${item.name}”打包为 ZIP 下载吗？\n'
+          '服务端同步打包，文件夹较大时需要等待。',
+    );
+    if (!mounted) {
+      return;
+    }
+    if (!confirmed) {
+      return;
+    }
+
+    _enqueueDownload(item, isFolder: true);
+  }
+
+  Future<bool> _confirmDownload({
+    required String title,
+    required String content,
+  }) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('下载文件'),
+        title: Text(title),
         content: Text(content),
         actions: [
           TextButton(
@@ -105,26 +140,34 @@ class _FileListPageState extends State<FileListPage> {
         ],
       ),
     );
+    return confirmed ?? false;
+  }
 
-    if (!mounted) {
-      return;
-    }
-    if (confirmed != true) {
-      return;
-    }
-
+  void _enqueueDownload(File item, {required bool isFolder}) {
+    final fileName = isFolder ? _zipFileName(item.name) : item.name;
     final started = DownloadManager.instance.start(
       remotePath: _pathFor(item),
-      fileName: item.name,
+      fileName: fileName,
+      isFolder: isFolder,
     );
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          started ? '已加入下载列表，可在传输页查看进度' : '这个文件正在下载中',
+          started
+              ? (isFolder
+                  ? '已加入打包下载列表，可在传输页查看进度'
+                  : '已加入下载列表，可在传输页查看进度')
+              : (isFolder ? '这个文件夹正在打包下载' : '这个文件正在下载中'),
         ),
       ),
     );
+  }
+
+  String _zipFileName(String folderName) {
+    return folderName.toLowerCase().endsWith('.zip')
+        ? folderName
+        : '$folderName.zip';
   }
 
   @override
@@ -185,6 +228,9 @@ class _FileListPageState extends State<FileListPage> {
                   title: Text(item.name),
                   subtitle: Text(_subtitleFor(item)),
                   onTap: () => _onItemTapped(item),
+                  onLongPress: item.isDirectory
+                      ? () => _downloadFolder(item)
+                      : null,
                 ),
               );
             },
