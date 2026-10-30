@@ -8,9 +8,8 @@ class NetDiskApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 由种子色生成整套 Material 3 配色。
     final colorScheme = ColorScheme.fromSeed(
-      seedColor: const Color.fromARGB(255, 0x32, 0x57, 0x99),
+      seedColor: const Color(0xff325799),
     );
 
     return MaterialApp(

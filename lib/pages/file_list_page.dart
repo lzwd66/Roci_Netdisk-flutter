@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:net_disk/data/download_manager.dart';
 import 'package:net_disk/data/file_repository.dart';
 import 'package:net_disk/models/file.dart';
 import 'package:net_disk/utils/filename.dart';
@@ -7,6 +8,7 @@ import 'package:net_disk/utils/filename.dart';
 /// [path] 为要显示的目录（空字符串 = 根目录）；
 /// 进入子目录时通过 Navigator 压入新的 FileListPage，返回键自动回到上级。
 class FileListPage extends StatefulWidget {
+  // 构造函数，传入当前目录
   const FileListPage({super.key, this.path = ''});
 
   final String path;
@@ -63,20 +65,66 @@ class _FileListPageState extends State<FileListPage> {
     });
   }
 
+  // 在文件目录点击，看看是不是目录，是就进去，不是就下载。！
   void _onItemTapped(File item) {
     if (item.isDirectory) {
-      final childPath =
-          widget.path.isEmpty ? item.name : '${widget.path}/${item.name}';
       Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (context) => FileListPage(path: childPath),
+          builder: (context) => FileListPage(path: _pathFor(item)),
         ),
       );
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('下载功能将在后续版本提供')),
-      );
+      _download(item);
     }
+  }
+
+  String _pathFor(File item) {
+    return widget.path.isEmpty ? item.name : '${widget.path}/${item.name}';
+  }
+
+  Future<void> _download(File item) async {
+    final size = _formatSize(item.size);
+    final content = size.isEmpty
+        ? '确定食用“${item.name}”吗？'
+        : '确定食用“${item.name}”吗？\n大小：$size';
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('下载文件'),
+        content: Text(content),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('下载'),
+          ),
+        ],
+      ),
+    );
+
+    if (!mounted) {
+      return;
+    }
+    if (confirmed != true) {
+      return;
+    }
+
+    final started = DownloadManager.instance.start(
+      remotePath: _pathFor(item),
+      fileName: item.name,
+    );
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          started ? '已加入下载列表，可在传输页查看进度' : '这个文件正在下载中',
+        ),
+      ),
+    );
   }
 
   @override
