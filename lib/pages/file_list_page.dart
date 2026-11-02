@@ -212,26 +212,30 @@ class _FileListPageState extends State<FileListPage> {
             itemCount: _items.length,
             itemBuilder: (context, index) {
               final item = _items[index];
-              return SizedBox(
-                height: 36,
-                child: ListTile(
-                  dense: true, // 压缩高度，好看一点
-                  visualDensity: VisualDensity.compact, // 接着压缩高度
-                  leading: Image.asset(
-                    item.isDirectory
-                        ? 'assets/file_icons/folder.png'
-                        : Filename.icon(item.name),
-                    width: 24,
-                    height: 24,
-                    fit: BoxFit.contain,
-                  ),
-                  title: Text(item.name),
-                  subtitle: Text(_subtitleFor(item)),
-                  onTap: () => _onItemTapped(item),
-                  onLongPress: item.isDirectory
-                      ? () => _downloadFolder(item)
-                      : null,
+              return ListTile(
+                dense: true, // 压缩高度，好看一点
+                visualDensity: VisualDensity.compact, // 接着压缩高度
+                // 短文件名保持 36；长文件名让 ListTile 自动换行并撑高。
+                minTileHeight: 36,
+                minVerticalPadding: 0,
+                subtitleTextStyle: const TextStyle(
+                  color: Color(0x99325799),
+                  height: 1.2,
                 ),
+                leading: Image.asset(
+                  item.isDirectory
+                      ? 'assets/file_icons/folder.png'
+                      : Filename.icon(item.name),
+                  width: 24,
+                  height: 24,
+                  fit: BoxFit.contain,
+                ),
+                title: Text(item.name),
+                subtitle: _subtitleFor(item),
+                onTap: () => _onItemTapped(item),
+                onLongPress: item.isDirectory
+                    ? () => _downloadFolder(item)
+                    : null,
               );
             },
           ),
@@ -239,12 +243,32 @@ class _FileListPageState extends State<FileListPage> {
     }
   }
 
-  String _subtitleFor(File item) {
-    final parts = <String>[
-      if (!item.isDirectory) _formatSize(item.size),
-      _formatDate(item.modifiedAt),
-    ].where((part) => part.isNotEmpty).toList();
-    return parts.join(' · ');
+  Widget _subtitleFor(File item) {
+    final size = item.isDirectory ? '' : _formatSize(item.size);
+    final date = _formatDate(item.modifiedAt);
+
+    return Row(
+      children: [
+        SizedBox(
+          width: 16,
+        ),
+        SizedBox(
+          width: 72,
+          child: Text(
+            size,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        Expanded(
+          child: Text(
+            date,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    );
   }
 
   static String _formatSize(int? bytes) {
