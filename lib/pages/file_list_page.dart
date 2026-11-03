@@ -1,7 +1,10 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:net_disk/data/download_manager.dart';
 import 'package:net_disk/data/file_repository.dart';
+import 'package:net_disk/data/upload_manager.dart';
 import 'package:net_disk/models/file.dart';
+import 'package:net_disk/models/transfer_task.dart';
 import 'package:net_disk/utils/filename.dart';
 
 /// 文件列表页：展示一个服务端目录的内容。
@@ -85,8 +88,8 @@ class _FileListPageState extends State<FileListPage> {
   Future<void> _download(File item) async {
     final size = _formatSize(item.size);
     final content = size.isEmpty
-        ? '确定食用“${item.name}”吗？'
-        : '确定食用“${item.name}”吗？\n大小：$size';
+        ? '你要吃“${item.name}”吗？'
+        : '你要吃“${item.name}”吗？\n大小：$size';
 
     final confirmed = await _confirmDownload(
       title: '下载文件',
@@ -105,8 +108,8 @@ class _FileListPageState extends State<FileListPage> {
   /// 文件夹点击仍然进入目录；只有长按才进入这里，生成打包下载任务。
   Future<void> _downloadFolder(File item) async {
     final confirmed = await _confirmDownload(
-      title: '打包下载文件夹',
-      content: '确定将“${item.name}”打包为 ZIP 下载吗？\n'
+      title: '下载文件夹.zip',
+      content: '你要吃“${item.name}”.zip 吗？\n'
           '服务端同步打包，文件夹较大时需要等待。',
     );
     if (!mounted) {
@@ -143,13 +146,17 @@ class _FileListPageState extends State<FileListPage> {
     return confirmed ?? false;
   }
 
-  void _enqueueDownload(File item, {required bool isFolder}) {
+  Future<void> _enqueueDownload(File item, {required bool isFolder}) async {
     final fileName = isFolder ? _zipFileName(item.name) : item.name;
-    final started = DownloadManager.instance.start(
+    final started = await DownloadManager.instance.start(
       remotePath: _pathFor(item),
       fileName: fileName,
       isFolder: isFolder,
     );
+
+    if (!mounted) {
+      return;
+    }
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -170,11 +177,75 @@ class _FileListPageState extends State<FileListPage> {
         : '$folderName.zip';
   }
 
+  Future<void> _pickAndUpload() async {
+    try {
+      final picked = await FilePicker.pickFile();
+      if (!mounted) {
+        return;
+      }
+      if (picked == null) {
+        return;
+      }
+
+      final localPath = picked.path;
+      if (localPath == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('无法读取文件路径，请重新选择')),
+        );
+        return;
+      }
+
+      await UploadManager.instance.start(
+        localPath: localPath,
+        fileName: picked.name,
+        targetPath: widget.path,
+        onFinished: (task) {
+          if (!mounted) {
+            return;
+          }
+          if (task.status == TransferStatus.success) {
+            _load();
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('上传成功：${task.savedName ?? task.fileName}'),
+              ),
+            );
+          } else if (task.status == TransferStatus.failed) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('上传失败：${task.error ?? '请重试'}')),
+            );
+          }
+        },
+      );
+
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('已加入上传列表，可在传输页查看进度')),
+      );
+    } catch (_) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('选择文件失败，请重试')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.path.isEmpty ? '/' : widget.path),
+        actions: [
+          IconButton(
+            onPressed: _pickAndUpload,
+            icon: const Icon(Icons.upload_file),
+            tooltip: '上传文件',
+          ),
+        ],
       ),
       body: _buildBody(),
     );

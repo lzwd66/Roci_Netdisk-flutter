@@ -1,0 +1,135 @@
+import 'package:flutter/foundation.dart';
+
+import 'package:net_disk/data/json_task_store.dart';
+import 'package:net_disk/data/upload_service.dart';
+import 'package:net_disk/models/transfer_task.dart';
+import 'package:net_disk/models/upload_task.dart';
+
+/// 应用内共享的上传任务管理：文件页启动任务，传输页监听状态。
+/// 任务会写入应用支持目录下的 upload_tasks.json，下次启动恢复。
+class UploadManager extends ChangeNotifier {
+  UploadManager._();
+
+  static final UploadManager instance = UploadManager._();
+
+  final UploadService _service = UploadService();
+  final List<UploadTask> _tasks = [];
+  final JsonTaskStore<UploadTask> _store = JsonTaskStore<UploadTask>(
+    fileName: 'upload_tasks.json',
+    fromJson: UploadTask.fromJson,
+  );
+
+  List<UploadTask> get tasks => List.unmodifiable(_tasks);
+
+  /// 缓存文件按创建时间升序保存；界面保持“最新任务在最上面”。
+  Future<void> load() async {
+    final loaded = await _store.load();
+    if (loaded.isEmpty) {
+      return;
+    }
+
+    _tasks
+      ..clear()
+      ..addAll(loaded.reversed);
+    notifyListeners();
+
+    // 上次处于 uploading 的任务已经被转成 failed，同步回文件。
+    await _store.save(loaded);
+  }
+
+  /// [onFinished] 可选，上传结束后回调；文件页用它刷新当前目录。
+  Future<void> start({
+    required String localPath,
+    required String fileName,
+    required String targetPath,
+    ValueChanged<UploadTask>? onFinished,
+  }) async {
+    final task = UploadTask(
+      localPath: localPath,
+      fileName: fileName,
+      targetPath: targetPath,
+    );
+    _tasks.insert(0, task);
+    notifyListeners();
+    await _persist();
+    _run(task, onFinished);
+  }
+
+  Future<void> cancel(UploadTask task) async {
+    if (task.status != TransferStatus.uploading) {
+      return;
+    }
+    task.cancelToken.cancel('user canceled');
+    task.status = TransferStatus.canceled;
+    notifyListeners();
+    await _persist();
+  }
+
+  Future<void> retry(UploadTask task) async {
+    if (task.status != TransferStatus.failed) {
+      return;
+    }
+    _tasks.remove(task);
+    await start(
+      localPath: task.localPath,
+      fileName: task.fileName,
+      targetPath: task.targetPath,
+    );
+  }
+
+  /// 删除一条已结束的上传记录；上传中的任务需要先取消。
+  Future<bool> delete(UploadTask task) async {
+    if (task.status == TransferStatus.uploading) {
+      return false;
+    }
+    _tasks.remove(task);
+    notifyListeners();
+    await _persist();
+    return true;
+  }
+
+  Future<void> _run(
+    UploadTask task,
+    ValueChanged<UploadTask>? onFinished,
+  ) async {
+    try {
+      final savedName = await _service.upload(
+        localPath: task.localPath,
+        fileName: task.fileName,
+        targetPath: task.targetPath,
+        cancelToken: task.cancelToken,
+        onProgress: (sent, total) {
+          if (!task.cancelToken.isCancelled &&
+              task.status == TransferStatus.uploading) {
+            task.progress = total > 0 ? sent / total : null;
+            notifyListeners();
+          }
+        },
+      );
+
+      if (task.cancelToken.isCancelled) {
+        task.status = TransferStatus.canceled;
+      } else {
+        task.savedName = savedName;
+        task.progress = 1;
+        task.status = TransferStatus.success;
+      }
+    } on UploadException catch (e) {
+      if (task.cancelToken.isCancelled) {
+        task.status = TransferStatus.canceled;
+      } else {
+        task.status = TransferStatus.failed;
+        task.error = e.message;
+      }
+    } catch (_) {
+      task.status = TransferStatus.failed;
+      task.error = '上传失败，请重试';
+    }
+
+    notifyListeners();
+    await _persist();
+    onFinished?.call(task);
+  }
+
+  Future<void> _persist() => _store.save(_tasks);
+}

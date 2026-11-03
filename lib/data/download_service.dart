@@ -23,7 +23,7 @@ class DownloadService {
   final ApiClient _apiClient = ApiClient();
 
   /// [isFolder] 为 true 时调用 `/download_folder/<path>`，下载 zip。
-  Future<String> download({
+  Future<void> download({
     required String remotePath,
     required String fileName,
     bool isFolder = false,
@@ -54,8 +54,6 @@ class DownloadService {
             ? Options(receiveTimeout: const Duration(minutes: 5))
             : null,
       );
-
-      return savePath;
     } on DioException catch (e) {
       throw DownloadException(_messageFor(e));
     } on FileSystemException {
