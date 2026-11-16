@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import 'package:net_disk/data/upload_manager.dart';
 import 'package:net_disk/pages/transfer_page.dart';
 
-/// 主页：后续可以放常用入口；目前只提供上传/下载任务页的入口。
+/// 主页：后续可以放常用入口；目前提供上传/下载任务页入口，
+/// 以及临时的上传缓存清理按钮（后续设置页完善后并入）。
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
@@ -23,6 +25,26 @@ class HomePage extends StatelessWidget {
                 Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (context) => const TransferPage(),
+                  ),
+                );
+              },
+            ),
+          ),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.cleaning_services),
+              title: const Text('清理上传缓存'),
+              subtitle: const Text('释放上传时留在本地的临时文件'),
+              onTap: () async {
+                final cleared = await UploadManager.instance.clearUploadCache();
+                if (!context.mounted) {
+                  return;
+                }
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      cleared ? '已清理上传缓存' : '有上传任务正在进行，请结束后再清理',
+                    ),
                   ),
                 );
               },

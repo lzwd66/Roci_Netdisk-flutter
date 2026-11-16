@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:net_disk/data/json_task_store.dart';
@@ -129,6 +130,21 @@ class UploadManager extends ChangeNotifier {
     notifyListeners();
     await _persist();
     onFinished?.call(task);
+  }
+
+  /// 清掉 FilePicker 的临时缓存，避免多次上传占用大量存储。
+  /// 返回 false：还有任务在上传（它正在读的本地文件可能就是缓存里的那份），
+  /// 或清理本身失败；两种情况都可以稍后再试。
+  Future<bool> clearUploadCache() async {
+    if (_tasks.any((t) => t.status == TransferStatus.uploading)) {
+      return false;
+    }
+    try {
+      await FilePicker.clearTemporaryFiles();
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> _persist() => _store.save(_tasks);
