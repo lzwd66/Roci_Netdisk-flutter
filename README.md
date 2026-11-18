@@ -7,6 +7,7 @@ Flutter 实现的局域网文件共享 Android 客户端。目标功能：目录
 - 目录浏览已接入真实 `GET /api/list`（当前接口草案）。
 - 固定服务器地址 `http://172.23.229.126:5000` 与 dio 客户端已配置。
 - 文件上传已接入：文件页 AppBar 上传按钮选择本地文件，上传到当前目录；传输页上传 tab 显示进度、取消、失败重试和长按删除记录。
+- 支持从其他应用分享/打开文件到本应用：处理 SEND、SEND_MULTIPLE、VIEW，文件逐个上传到根目录；纯文字分享会被忽略；不需要存储权限。
 - 上传记录持久化到应用支持目录的 `upload_tasks.json`，下次启动恢复；本地文件路径来自 file_picker 缓存，重启后重试可能失效。
 - 单文件下载已接入：点击文件先弹确认框，确认后任务进入传输页下载 tab，显示进度，支持取消/失败重试；打开/分享尚未实现。
 - 文件夹打包下载已接入：长按文件夹先弹确认框，确认后作为 ZIP 任务进入传输页，复用下载任务的进度、取消和重试。
@@ -35,6 +36,7 @@ Flutter 实现的局域网文件共享 Android 客户端。目标功能：目录
 - `lib/data/upload_service.dart`：单文件 multipart 上传与错误映射。
 - `lib/data/upload_manager.dart`：上传任务共享状态、持久化和记录删除。
 - `lib/models/upload_task.dart`：上传任务子类（本地路径、目标目录、保存名）。
+- `lib/data/shared_file_intake.dart`：Android 分享/打开文件后的 Dart 接收与上传入口。
 - `lib/data/json_task_store.dart`：下载/上传共用的 JSON 任务存储与写入队列。
 - `lib/pages/home_page.dart`：主页与任务页入口。
 - `lib/pages/transfer_page.dart`：下载/上传任务列表（复用通用组件）。
@@ -42,6 +44,7 @@ Flutter 实现的局域网文件共享 Android 客户端。目标功能：目录
 - `lib/widgets/transfer_task_tile.dart`：通用任务行布局、进度条和长按钩子。
 - `lib/pages/main_shell.dart`：底部导航与顶层页面切换。
 - `lib/pages/file_list_page.dart`：目录列表、文件下载、长按文件夹打包下载、上传入口。
+- `android/app/src/main/kotlin/.../MainActivity.kt`：Android 分享/打开文件的接收、缓存和 MethodChannel。
 - `lib/utils/filename.dart`：文件名与图标路径工具。
 - `lib/utils/icons.dart`：下载/上传共用的传输状态图标与逐帧动画。
 - `test/widget_test.dart`：页面 Widget 测试。
