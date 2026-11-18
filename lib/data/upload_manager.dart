@@ -1,6 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 
+import 'package:net_disk/data/file_list_refresh.dart';
 import 'package:net_disk/data/json_task_store.dart';
 import 'package:net_disk/data/upload_service.dart';
 import 'package:net_disk/models/transfer_task.dart';
@@ -38,7 +39,7 @@ class UploadManager extends ChangeNotifier {
     await _store.save(loaded);
   }
 
-  /// [onFinished] 可选，上传结束后回调；文件页用它刷新当前目录。
+  /// [onFinished] 可选，上传结束后回调；文件页用它做成功/失败提示。
   Future<void> start({
     required String localPath,
     required String fileName,
@@ -129,6 +130,10 @@ class UploadManager extends ChangeNotifier {
 
     notifyListeners();
     await _persist();
+
+    if (task.status == TransferStatus.success) {
+      FileListRefresh.instance.notifyChanged();
+    }
     onFinished?.call(task);
   }
 

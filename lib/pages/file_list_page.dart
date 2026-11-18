@@ -1,6 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:net_disk/data/download_manager.dart';
+import 'package:net_disk/data/file_list_refresh.dart';
 import 'package:net_disk/data/file_repository.dart';
 import 'package:net_disk/data/upload_manager.dart';
 import 'package:net_disk/models/file.dart';
@@ -29,21 +30,36 @@ class _FileListPageState extends State<FileListPage> {
   _LoadStatus _status = _LoadStatus.loading;
   List<File> _items = const [];
   String _errorMessage = '';
+  int _loadGeneration = 0;
 
   @override
   void initState() {
     super.initState();
+    FileListRefresh.instance.addListener(_onFileListChanged);
+    _load();
+  }
+
+  @override
+  void dispose() {
+    FileListRefresh.instance.removeListener(_onFileListChanged);
+    super.dispose();
+  }
+
+  void _onFileListChanged() {
+    if (!mounted) {
+      return;
+    }
     _load();
   }
 
   Future<void> _load() async {
+    final generation = ++_loadGeneration;
     setState(() {
       _status = _LoadStatus.loading;
     });
     try {
       final items = await _repository.listDirectory(widget.path);
-      // to prevent setState() deloaded items
-      if (!mounted) {
+      if (!mounted || generation != _loadGeneration) {
         return;
       }
       setState(() {
@@ -51,8 +67,14 @@ class _FileListPageState extends State<FileListPage> {
         _status = _LoadStatus.loaded;
       });
     } on FileRepositoryException catch (e) {
+      if (generation != _loadGeneration) {
+        return;
+      }
       _toError(e.message);
     } catch (_) {
+      if (generation != _loadGeneration) {
+        return;
+      }
       // 非预期异常不展示内部细节，只提示重试。
       _toError('加载失败，请重试');
     }
@@ -204,7 +226,6 @@ class _FileListPageState extends State<FileListPage> {
             return;
           }
           if (task.status == TransferStatus.success) {
-            _load();
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text('上传成功：${task.savedName ?? task.fileName}'),
