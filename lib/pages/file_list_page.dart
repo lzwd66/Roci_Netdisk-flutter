@@ -54,9 +54,17 @@ class _FileListPageState extends State<FileListPage> {
 
   Future<void> _load() async {
     final generation = ++_loadGeneration;
-    setState(() {
-      _status = _LoadStatus.loading;
-    });
+
+    // 有旧列表时刷新不切回 loading，失败也保留旧列表；
+    // 从未成功加载过时才进入 loading/error 页面。
+    final hasLoaded = _status == _LoadStatus.loaded;
+    // 偷懒，直接不 setState
+    if (!hasLoaded) {
+      setState(() {
+        _status = _LoadStatus.loading;
+      });
+    }
+
     try {
       final items = await _repository.listDirectory(widget.path);
       if (!mounted || generation != _loadGeneration) {
@@ -66,18 +74,46 @@ class _FileListPageState extends State<FileListPage> {
         _items = items;
         _status = _LoadStatus.loaded;
       });
+      if (hasLoaded) {
+        _showRefreshResult(success: true);
+      }
     } on FileRepositoryException catch (e) {
       if (generation != _loadGeneration) {
         return;
       }
-      _toError(e.message);
+      if (hasLoaded) {
+        _showRefreshResult(success: false);
+      } else {
+        _toError(e.message);
+      }
     } catch (_) {
       if (generation != _loadGeneration) {
         return;
       }
-      // 非预期异常不展示内部细节，只提示重试。
-      _toError('加载失败，请重试');
+      if (hasLoaded) {
+        _showRefreshResult(success: false);
+      } else {
+        // 非预期异常不展示内部细节，只提示重试。
+        _toError('加载失败，请重试');
+      }
     }
+  }
+
+  /// 只在当前可见的文件页显示刷新结果，避免多个挂载页重复弹底栏提示。
+  void _showRefreshResult({required bool success}) {
+    if (!mounted) {
+      return;
+    }
+    if (ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(success ? '刷新成功' : '刷新失败'),
+        duration: const Duration(seconds: 2),
+      ),
+    );
   }
 
   void _toError(String message) {
