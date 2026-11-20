@@ -264,7 +264,7 @@ class _FileListPageState extends State<FileListPage> {
           if (task.status == TransferStatus.success) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('上传成功：${task.savedName ?? task.fileName}'),
+                content: Text('上传成功：${task.serverPath ?? task.fileName}'),
               ),
             );
           } else if (task.status == TransferStatus.failed) {

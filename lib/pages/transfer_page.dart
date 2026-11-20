@@ -209,7 +209,7 @@ class _UploadTaskTile extends StatelessWidget {
             ? '上传中...'
             : '上传中 ${(task.progress! * 100).toStringAsFixed(0)}%';
       case TransferStatus.success:
-        return '已上传：${task.savedName ?? task.fileName}';
+        return '已上传：${task.serverPath ?? task.fileName}';
       case TransferStatus.failed:
         return task.error ?? '上传失败';
       case TransferStatus.canceled:

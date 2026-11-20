@@ -1,11 +1,13 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 import 'package:net_disk/data/file_list_refresh.dart';
 import 'package:net_disk/data/json_task_store.dart';
 import 'package:net_disk/data/upload_service.dart';
 import 'package:net_disk/models/transfer_task.dart';
 import 'package:net_disk/models/upload_task.dart';
+import 'package:net_disk/utils/download_url.dart';
 
 /// 应用内共享的上传任务管理：文件页启动任务，传输页监听状态。
 /// 任务会写入应用支持目录下的 upload_tasks.json，下次启动恢复。
@@ -95,7 +97,7 @@ class UploadManager extends ChangeNotifier {
     ValueChanged<UploadTask>? onFinished,
   ) async {
     try {
-      final savedName = await _service.upload(
+      final serverPath = await _service.upload(
         localPath: task.localPath,
         fileName: task.fileName,
         targetPath: task.targetPath,
@@ -112,7 +114,7 @@ class UploadManager extends ChangeNotifier {
       if (task.cancelToken.isCancelled) {
         task.status = TransferStatus.canceled;
       } else {
-        task.savedName = savedName;
+        task.serverPath = serverPath;
         task.progress = 1;
         task.status = TransferStatus.success;
       }
@@ -133,13 +135,31 @@ class UploadManager extends ChangeNotifier {
 
     if (task.status == TransferStatus.success) {
       FileListRefresh.instance.notifyChanged();
+      await _copyDownloadUrl(task);
     }
     onFinished?.call(task);
   }
 
-  /// 清掉 FilePicker 的临时缓存，避免多次上传占用大量存储。
+  /// 上传成功后自动复制文件下载直链，让传输文件便利程度不输某 2 字母应用
+  /// Flutter 提供的 Clipboard 方法很好用
+  Future<void> _copyDownloadUrl(UploadTask task) async {
+    final serverPath = task.serverPath;
+    if (serverPath == null || serverPath.isEmpty) {
+      return;
+    }
+
+    final url = buildDownloadUrl(serverPath);
+
+    try {
+      await Clipboard.setData(ClipboardData(text: url));
+    } catch (_) {
+      // 剪贴板复制失败不影响上传成功。
+    }
+  }
+
+  /// 手动清 FilePicker 史一般的缓存
   /// 返回 false：还有任务在上传（它正在读的本地文件可能就是缓存里的那份），
-  /// 或清理本身失败；两种情况都可以稍后再试。
+  /// 或清理本身失败（私有目录有权限，一般不太可能）；两种情况都可以稍后再试。
   Future<bool> clearUploadCache() async {
     if (_tasks.any((t) => t.status == TransferStatus.uploading)) {
       return false;

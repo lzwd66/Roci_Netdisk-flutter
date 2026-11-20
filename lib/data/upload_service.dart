@@ -53,11 +53,11 @@ class UploadService {
         ),
       );
 
-      final savedName = response.data?['savedName'];
-      if (savedName is! String || savedName.isEmpty) {
-        throw const UploadException('服务器没有返回保存文件名');
+      final serverPath = response.data?['path'];
+      if (serverPath is! String || serverPath.isEmpty) {
+        throw const UploadException('服务器没有返回文件路径');
       }
-      return savedName;
+      return serverPath;
     } on UploadException {
       rethrow;
     } on DioException catch (e) {
