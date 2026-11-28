@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:net_disk/pages/file_list_page.dart';
 import 'package:net_disk/pages/home_page.dart';
+import 'package:net_disk/pages/profile_page.dart';
 
 /// 应用主壳：底部导航 + 三个顶层页面。
 /// 文件页放在 IndexedStack 中保活，切换 tab 不会重新加载目录。
@@ -24,7 +25,7 @@ class _MainShellState extends State<MainShell> {
         children: const [
           HomePage(),
           FileListPage(),
-          _PlaceholderPage(title: '我的'),
+          ProfilePage(),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -51,23 +52,6 @@ class _MainShellState extends State<MainShell> {
             label: 'Profile',
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// 顶层占位页：具体内容后续按需求补充。
-class _PlaceholderPage extends StatelessWidget {
-  const _PlaceholderPage({required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Text(
-        '$title（待完善）',
-        style: Theme.of(context).textTheme.titleMedium,
       ),
     );
   }

@@ -40,6 +40,8 @@ Flutter 实现的局域网文件共享 Android 客户端。目标功能：目录
 - `lib/data/shared_file_intake.dart`：Android 分享/打开文件后的 Dart 接收与上传入口。
 - `lib/data/json_task_store.dart`：下载/上传共用的 JSON 任务存储与写入队列。
 - `lib/pages/home_page.dart`：主页与任务页入口。
+- `lib/pages/profile_page.dart`：我的页面空顶栏与设置入口。
+- `lib/pages/settings_page.dart`：设置空页面（待实现）。
 - `lib/pages/transfer_page.dart`：下载/上传任务列表（复用通用组件）。
 - `lib/widgets/transfer_task_list.dart`：通用任务列表壳、监听和空状态。
 - `lib/widgets/transfer_task_tile.dart`：通用任务行布局、进度条和长按钩子。

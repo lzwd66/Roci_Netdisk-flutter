@@ -16,7 +16,7 @@ class UploadTask extends TransferTask {
         targetPath = json['targetPath'] as String,
         super.fromJson(json) {
     // 缓存使用服务端给的 serverPath
-    final serverPath = json['serverPath'] as String?;
+    serverPath = json['serverPath'] as String?;
   }
 
   final String localPath;

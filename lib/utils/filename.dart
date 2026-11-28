@@ -40,7 +40,7 @@ class Filename {
     'zip': 'assets/file_icons/archive_zip.png',
     'tar': 'assets/file_icons/archive_tar.png',
     'rar': 'assets/file_icons/archive_rar.png',
-    '7z': 'assets/file_icons/archive_7x.png',
+    '7z': 'assets/file_icons/archive_7z.png',
     // 代码
     'dart': 'assets/file_icons/dart.png',
     'js': 'assets/file_icons/js.png',
