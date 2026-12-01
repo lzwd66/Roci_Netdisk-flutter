@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:net_disk/models/transfer_task.dart';
 
@@ -7,15 +8,15 @@ class AppIcons {
   const AppIcons._();
 
   static const _static = {
-    TransferStatus.success: 'assets/status/success.png',
-    TransferStatus.failed: 'assets/status/failed.png',
-    TransferStatus.canceled: 'assets/status/canceled.png',
+    TransferStatus.success: 'assets/status/success.svg',
+    TransferStatus.failed: 'assets/status/failed.svg',
+    TransferStatus.canceled: 'assets/status/canceled.svg',
   };
 
   /// 返回 [status] 对应的图标资源路径；downloading / uploading 复用 downloading_* 帧图。
   static String transferStatus(TransferStatus status, {int frame = 0}) =>
       _static[status] ??
-          'assets/status/downloading_${frame % 15}.png';
+          'assets/status/downloading_${frame % 15}.svg';
 }
 
 /// 下载/上传状态图标：downloading 播放逐帧动画，uploading 旋转 180° 复用，其余显示静态图。
@@ -36,7 +37,7 @@ class TransferStatusIcon extends StatelessWidget {
   ).asBroadcastStream();
 
   static Widget _image(String path, double size) =>
-      Image.asset(path, width: size, height: size, fit: BoxFit.contain);
+      SvgPicture.asset(path, width: size, height: size, fit: BoxFit.contain);
 
   @override
   Widget build(BuildContext context) {

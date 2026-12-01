@@ -1,5 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:net_disk/data/download_manager.dart';
 import 'package:net_disk/data/file_list_refresh.dart';
 import 'package:net_disk/data/file_repository.dart';
@@ -348,9 +349,9 @@ class _FileListPageState extends State<FileListPage> {
                 minTileHeight: 36,
                 minVerticalPadding: 0,
                 subtitleTextStyle: AppStyles.listSubtitle(context),
-                leading: Image.asset(
+                leading: SvgPicture.asset(
                   item.isDirectory
-                      ? 'assets/file_icons/folder.png'
+                      ? 'assets/file_icons/folder.svg'
                       : Filename.icon(item.name),
                   width: 24,
                   height: 24,
