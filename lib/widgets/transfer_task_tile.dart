@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:net_disk/theme/app_styles.dart';
+
 /// 下载/上传列表共用的任务行。
 /// 下载独有的图标、状态文案、按钮由调用方传入；
 /// 这里只负责 48px 行高、leading/title/subtitle/trailing、进度条和长按。
@@ -27,8 +29,6 @@ class TransferTaskTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
     return Column(
       children: [
         SizedBox(
@@ -36,6 +36,10 @@ class TransferTaskTile extends StatelessWidget {
           child: ListTile(
             dense: true,
             visualDensity: VisualDensity.compact,
+            subtitleTextStyle: AppStyles.listSubtitle(
+              context,
+              color: subtitleColor,
+            ),
             leading: leading,
             title: Text(
               fileName,
@@ -46,9 +50,6 @@ class TransferTaskTile extends StatelessWidget {
               subtitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: subtitleColor ?? colorScheme.onSurfaceVariant,
-              ),
             ),
             trailing: trailing,
             onLongPress: onLongPress,

@@ -6,6 +6,7 @@ import 'package:net_disk/data/file_repository.dart';
 import 'package:net_disk/data/upload_manager.dart';
 import 'package:net_disk/models/file.dart';
 import 'package:net_disk/models/transfer_task.dart';
+import 'package:net_disk/theme/app_styles.dart';
 import 'package:net_disk/utils/filename.dart';
 
 /// 文件列表页：展示一个服务端目录的内容。
@@ -346,10 +347,7 @@ class _FileListPageState extends State<FileListPage> {
                 // 短文件名保持 36；长文件名让 ListTile 自动换行并撑高。
                 minTileHeight: 36,
                 minVerticalPadding: 0,
-                subtitleTextStyle: const TextStyle(
-                  color: Color(0x99325799),
-                  height: 1.2,
-                ),
+                subtitleTextStyle: AppStyles.listSubtitle(context),
                 leading: Image.asset(
                   item.isDirectory
                       ? 'assets/file_icons/folder.png'

@@ -6,9 +6,13 @@ import 'package:net_disk/app.dart';
 import 'package:net_disk/data/download_manager.dart';
 import 'package:net_disk/data/shared_file_intake.dart';
 import 'package:net_disk/data/upload_manager.dart';
+import 'package:net_disk/theme/theme_controller.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // 先读出主题偏好，避免首帧先亮后暗。
+  await ThemeController.instance.load();
 
   // 先构建 ui 再接受分享的文件
   runApp(const NetDiskApp());
