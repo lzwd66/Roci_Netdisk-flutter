@@ -5,7 +5,7 @@ import 'package:net_disk/pages/home_page.dart';
 import 'package:net_disk/pages/profile_page.dart';
 
 /// 应用主壳：底部导航 + 三个顶层页面。
-/// 文件页放在 IndexedStack 中保活，切换 tab 不会重新加载目录。
+/// 文件标签有自己的路由栈，进入子目录和切换标签时都保留底栏。
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
@@ -14,18 +14,38 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> {
-  // 默认选中“文件”，保持应用原来的启动行为。
-  int _currentIndex = 1;
+  static const _filesTabIndex = 1;
+
+  final _filesNavigatorKey = GlobalKey<NavigatorState>();
+  int _currentIndex = _filesTabIndex;
 
   @override
   Widget build(BuildContext context) {
+    final isFilesTab = _currentIndex == _filesTabIndex;
+
     return Scaffold(
       body: IndexedStack(
         index: _currentIndex,
-        children: const [
-          HomePage(),
-          FileListPage(),
-          ProfilePage(),
+        children: [
+          const HomePage(),
+          NavigatorPopHandler<void>(
+            enabled: isFilesTab,
+            onPopWithResult: (_) {
+              if (isFilesTab) {
+                _filesNavigatorKey.currentState?.maybePop();
+              }
+            },
+            child: TickerMode(
+              enabled: isFilesTab,
+              child: Navigator(
+                key: _filesNavigatorKey,
+                onGenerateRoute: (_) => MaterialPageRoute<void>(
+                  builder: (_) => const FileListPage(),
+                ),
+              ),
+            ),
+          ),
+          const ProfilePage(),
         ],
       ),
       bottomNavigationBar: NavigationBar(

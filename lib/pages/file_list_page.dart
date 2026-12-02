@@ -106,7 +106,10 @@ class _FileListPageState extends State<FileListPage> {
     if (!mounted) {
       return;
     }
-    if (ModalRoute.of(context)?.isCurrent != true) {
+    final parentRoute = ModalRoute.of(Navigator.of(context).context);
+    if (ModalRoute.of(context)?.isCurrent != true ||
+        parentRoute?.isCurrent == false ||
+        !TickerMode.valuesOf(context).enabled) {
       return;
     }
 
